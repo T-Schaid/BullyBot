@@ -8,21 +8,25 @@ import java.awt.Color;
 
 public class BullyBot extends AdvancedRobot
 {
+
+
+
+
     /**
      * run: Bully_Bot's default behavior
      */
     int fightMode = 0;
     int[] koordinaten = new int[2];
-     private double letzteGegnerRichtung = 0;
-     private long letzterScan = -1;
-     private String letzterGegner = "";
+     public double letzteGegnerRichtung = 0;
+     public long letzterScan = -1;
+     public String letzterGegner = "";
     int[] battleFieldSize = new int[2];
 
     public void run() {
-        // Initialization of the robot should be put here
-
-        // After trying out your robot, try uncommenting the import at the top,
-        // and the next line:
+        //settings for advanced movement
+        setAdjustGunForRobotTurn(true);
+        setAdjustRadarForGunTurn(true);
+        setAdjustRadarForRobotTurn(true);
 
         // setColors(Color.red,Color.blue,Color.green); // body,gun,radar
         setBodyColor(Color.pink);
@@ -34,6 +38,7 @@ public class BullyBot extends AdvancedRobot
 
             if (fightMode == 1) {
                 //NORMALER KAMPF
+
                 ahead(100);
                 turnGunRight(360);
                 back(100);
