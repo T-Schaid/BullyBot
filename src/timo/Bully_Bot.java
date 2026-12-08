@@ -2,15 +2,15 @@ package timo;
 
 import robocode.AdvancedRobot;
 import robocode.*;
-import robocode.util.Utils;
-
 import java.awt.Color;
 
 public class Bully_Bot extends AdvancedRobot
 {
     /**
-     * Varriablen für Tracking
+     * run: Bully_Bot's default behavior
      */
+    int fightMode = 0;
+    int[] koordinaten = new int[2];
      private double letzteGegnerRichtung = 0;
      private long letzterScan = -1;
      private String letzterGegner = "";
@@ -28,12 +28,25 @@ public class Bully_Bot extends AdvancedRobot
 
         // Robot main loop
         while(true) {
-            // Replace the next 4 lines with any behavior you would like
-            ahead(100);
-            turnGunRight(360);
-            back(100);
-            turnGunRight(360);
+
+            if (fightMode == 1) {
+                //NORMALER KAMPF
+                ahead(100);
+                turnGunRight(360);
+                back(100);
+                turnGunRight(360);
+            }
+            else if (fightMode == 0) {
+                //FAHRE AN DIE WAND
+                getKoordinaten();
+
+            }
         }
+    }
+
+    public void getKoordinaten(){
+        koordinaten[0] = (int) getX();
+        koordinaten[1] = (int) getY();
     }
 
     /**
