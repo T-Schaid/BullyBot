@@ -1,9 +1,7 @@
 package timo;
 
 import robocode.AdvancedRobot;
-import robocode.HitByBulletEvent;
-import robocode.HitWallEvent;
-import robocode.ScannedRobotEvent;
+import robocode.*;
 
 public class Bully_Bot extends AdvancedRobot
 {
