@@ -44,19 +44,30 @@ public class BullyBot extends AdvancedRobot
                 getKoordinaten();
                 getBattleFieldSize();
                 int blickrichtung = (int) getHeading();
-
-                if (koordinaten[0] <= battleFieldSize[0]) {
-                        setTurnLeft(blickrichtung-90);
+                int zielWinkel = 0;
+                if (koordinaten[0] <= (battleFieldSize[0]/2)) {
+                        zielWinkel = 270;
                 }
-                else if (koordinaten[0] >= battleFieldSize[0]) {
-                        setTurnRight(90);
+                else if (koordinaten[0] >= (battleFieldSize[0]/2)) {
+                        zielWinkel = 90;
                 }
-                if (koordinaten[1] <= battleFieldSize[1]) {
-                    setTurnLeft(90);
+                if (koordinaten[1] <= (battleFieldSize[1]/2)) {
+                    if ( zielWinkel == 270) {
+                        zielWinkel = 225;
+                    }
+                    else if (zielWinkel == 90) {
+                        zielWinkel = 135;
+                    }
                 }
-                else if (koordinaten[1] >= battleFieldSize[1]) {
-                    setTurnRight(90);
+                else if (koordinaten[1] >= (battleFieldSize[1]/2)) {
+                    if ( zielWinkel == 270) {
+                        zielWinkel = 315;
+                    }
+                    else if (zielWinkel == 90) {
+                        zielWinkel = 45;
+                    }
                 }
+                drehZu(zielWinkel);
                 setAhead(100);
                 execute();
 
@@ -78,6 +89,7 @@ public class BullyBot extends AdvancedRobot
             execute();
         }
     }
+
     /**
      * onScannedRobot: What to do when you see another robot
      */
