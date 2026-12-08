@@ -2,6 +2,7 @@ package timo;
 
 import robocode.AdvancedRobot;
 import robocode.*;
+import java.awt.Color;
 
 public class Bully_Bot extends AdvancedRobot
 {
@@ -15,6 +16,9 @@ public class Bully_Bot extends AdvancedRobot
         // and the next line:
 
         // setColors(Color.red,Color.blue,Color.green); // body,gun,radar
+        setBodyColor(Color.pink);
+        setGunColor(Color.pink);
+        setRadarColor(Color.pink);
 
         // Robot main loop
         while(true) {
