@@ -1,10 +1,12 @@
-package timo;
+package BullyBot;
 
 import robocode.AdvancedRobot;
 import robocode.*;
+import robocode.util.Utils;
+
 import java.awt.Color;
 
-public class Bully_Bot extends AdvancedRobot
+public class BullyBot extends AdvancedRobot
 {
     /**
      * run: Bully_Bot's default behavior
@@ -14,6 +16,7 @@ public class Bully_Bot extends AdvancedRobot
      private double letzteGegnerRichtung = 0;
      private long letzterScan = -1;
      private String letzterGegner = "";
+    int[] battleFieldSize = new int[2];
 
     public void run() {
         // Initialization of the robot should be put here
@@ -39,6 +42,23 @@ public class Bully_Bot extends AdvancedRobot
             else if (fightMode == 0) {
                 //FAHRE AN DIE WAND
                 getKoordinaten();
+                getBattleFieldSize();
+                int blickrichtung = (int) getHeading();
+
+                if (koordinaten[0] <= battleFieldSize[0]) {
+                        setTurnLeft(blickrichtung-90);
+                }
+                else if (koordinaten[0] >= battleFieldSize[0]) {
+                        setTurnRight(90);
+                }
+                if (koordinaten[1] <= battleFieldSize[1]) {
+                    setTurnLeft(90);
+                }
+                else if (koordinaten[1] >= battleFieldSize[1]) {
+                    setTurnRight(90);
+                }
+                setAhead(100);
+                execute();
 
             }
         }
@@ -48,7 +68,16 @@ public class Bully_Bot extends AdvancedRobot
         koordinaten[0] = (int) getX();
         koordinaten[1] = (int) getY();
     }
-
+    public void getBattleFieldSize(){
+        battleFieldSize[0] = (int) getBattleFieldWidth();
+        battleFieldSize[1] = (int) getBattleFieldHeight();
+    }
+    private void drehZu(double zielWinkel) {
+        setTurnRight(Utils.normalRelativeAngleDegrees(zielWinkel - getHeading()));
+        while (getTurnRemaining() != 0) {
+            execute();
+        }
+    }
     /**
      * onScannedRobot: What to do when you see another robot
      */
