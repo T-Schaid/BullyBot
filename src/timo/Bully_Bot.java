@@ -9,6 +9,8 @@ public class Bully_Bot extends AdvancedRobot
     /**
      * run: Bully_Bot's default behavior
      */
+    int fightMode = 0;
+    int[] koordinaten = new int[2];
     public void run() {
         // Initialization of the robot should be put here
 
@@ -20,14 +22,29 @@ public class Bully_Bot extends AdvancedRobot
         setGunColor(Color.pink);
         setRadarColor(Color.pink);
 
+
+
         // Robot main loop
         while(true) {
-            // Replace the next 4 lines with any behavior you would like
-            ahead(100);
-            turnGunRight(360);
-            back(100);
-            turnGunRight(360);
+
+            if (fightMode == 1) {
+                //NORMALER KAMPF
+                ahead(100);
+                turnGunRight(360);
+                back(100);
+                turnGunRight(360);
+            }
+            else if (fightMode == 0) {
+                //FAHRE AN DIE WAND
+                getKoordinaten();
+
+            }
         }
+    }
+
+    public void getKoordinaten(){
+        koordinaten[0] = (int) getX();
+        koordinaten[1] = (int) getY();
     }
 
     /**
