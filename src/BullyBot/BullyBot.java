@@ -5,18 +5,22 @@ import robocode.*;
 import robocode.util.Utils;
 
 import java.awt.Color;
+import java.util.HashMap;
+import java.util.Map;
 
 public class BullyBot extends AdvancedRobot
 {
 
 
 
-
+    // Gegnername -> Position {x, y}
+    private final Map<String, Double> gegner = new HashMap<>();
     /**
      * run: Bully_Bot's default behavior
      */
     double zielAbstand = 80;
     int fightMode = 0;
+    int scanMode = 0;
     int[] koordinaten = new int[2];
      public double letzteGegnerRichtung = 0;
      public long letzterScan = -1;
@@ -40,11 +44,12 @@ public class BullyBot extends AdvancedRobot
 
 
             if (fightMode == 1) {
-
-
-
-
-
+                //NORMALER KAMPF
+                setTurnRadarRight(360);
+                while(getRadarTurnRemaining() != 0) {
+                    execute();
+                }
+                scanMode = 1;
             }
             else if (fightMode == 0) {
                 //FAHRE AN DIE WAND
@@ -77,6 +82,7 @@ public class BullyBot extends AdvancedRobot
                 drehZu(zielWinkel);
                 setAhead(100);
                 execute();
+                fightMode = 1;
 
             }
         }
@@ -102,6 +108,15 @@ public class BullyBot extends AdvancedRobot
      */
     @Override
     public void onScannedRobot(ScannedRobotEvent e) {
+
+        if (scanMode == 0) {
+            //Map befüllen
+            gegner.put(e.getName(), e.getDistance());
+
+        }
+        else if (scanMode == 1) {
+            execute();
+        }
 
         double gegnerWinkel = getHeadingRadians()
                 + e.getBearingRadians();
@@ -130,7 +145,12 @@ public class BullyBot extends AdvancedRobot
      */
     public void onHitWall(HitWallEvent e) {
         // Replace the next line with any behavior you would like
-        back(20);
+        if (e.getBearing() > 270 || e.getBearing() < 90) {
+            ahead(50);
+        }
+        else {
+            back(50);
+        }
     }
 
     public void circularPredictiveTargeting(ScannedRobotEvent e) {
