@@ -2,13 +2,19 @@ package timo;
 
 import robocode.AdvancedRobot;
 import robocode.*;
+import robocode.util.Utils;
+
 import java.awt.Color;
 
 public class Bully_Bot extends AdvancedRobot
 {
     /**
-     * run: Bully_Bot's default behavior
+     * Varriablen für Tracking
      */
+     private double letzteGegnerRichtung = 0;
+     private long letzterScan = -1;
+     private String letzterGegner = "";
+
     public void run() {
         // Initialization of the robot should be put here
 
@@ -33,9 +39,21 @@ public class Bully_Bot extends AdvancedRobot
     /**
      * onScannedRobot: What to do when you see another robot
      */
+    @Override
     public void onScannedRobot(ScannedRobotEvent e) {
-        // Replace the next line with any behavior you would like
-        fire(1);
+
+        double gegnerWinkel = getHeadingRadians()
+                + e.getBearingRadians();
+
+        // Radar auf Gegner fixieren
+        double radarWinkel = Utils.normalRelativeAngle(
+                gegnerWinkel - getRadarHeadingRadians()
+        );
+
+        setTurnRadarRightRadians(2 * radarWinkel);
+
+        // Gegner vorausschauend beschießen
+        circularPredictiveTargeting(e);
     }
 
     /**
@@ -52,5 +70,99 @@ public class Bully_Bot extends AdvancedRobot
     public void onHitWall(HitWallEvent e) {
         // Replace the next line with any behavior you would like
         back(20);
+    }
+
+    public void circularPredictiveTargeting(ScannedRobotEvent e) {
+
+        double feuerkraft = Math.min(2.0, getEnergy());
+        if (feuerkraft < 0.1) {
+            return;
+        }
+        double kugelGeschwindigkeit = 20 - 3 * feuerkraft;
+
+        // Absolute Richtung zum Gegner
+        double gegnerWinkel = getHeadingRadians()
+                + e.getBearingRadians();
+
+        // Aktuelle Position des Gegners
+        double gegnerX = getX()
+                + Math.sin(gegnerWinkel) * e.getDistance();
+
+        double gegnerY = getY()
+                + Math.cos(gegnerWinkel) * e.getDistance();
+
+        double richtung = e.getHeadingRadians();
+        double geschwindigkeit = e.getVelocity();
+
+        // Drehgeschwindigkeit des Gegners berechnen
+        double drehGeschwindigkeit = 0;
+        long zeitDifferenz = getTime() - letzterScan;
+
+        if (letzterScan >= 0
+                && zeitDifferenz > 0
+                && letzterGegner.equals(e.getName())) {
+
+            drehGeschwindigkeit = Utils.normalRelativeAngle(
+                    richtung - letzteGegnerRichtung
+            ) / zeitDifferenz;
+        }
+
+        // Werte für den nächsten Scan speichern
+        letzteGegnerRichtung = richtung;
+        letzterScan = getTime();
+        letzterGegner = e.getName();
+
+        double zukunftX = gegnerX;
+        double zukunftY = gegnerY;
+
+        int zeit = 0;
+
+        // Zukünftige Bewegung des Gegners simulieren
+        while (zeit * kugelGeschwindigkeit <
+                Math.hypot(zukunftX - getX(), zukunftY - getY())) {
+
+            zeit++;
+
+            // Richtungsänderung berücksichtigen
+            richtung += drehGeschwindigkeit;
+
+            // Neue Position berechnen
+            zukunftX += Math.sin(richtung) * geschwindigkeit;
+            zukunftY += Math.cos(richtung) * geschwindigkeit;
+
+            // Kollision mit Spielfeldgrenzen verhindern
+            if (zukunftX < 18 || zukunftY < 18
+                    || zukunftX > getBattleFieldWidth() - 18
+                    || zukunftY > getBattleFieldHeight() - 18) {
+
+                zukunftX = Math.max(18, Math.min(
+                        getBattleFieldWidth() - 18, zukunftX));
+
+                zukunftY = Math.max(18, Math.min(
+                        getBattleFieldHeight() - 18, zukunftY));
+
+                break;
+            }
+        }
+
+        // Winkel zur zukünftigen Position berechnen
+        double zielWinkel = Math.atan2(
+                zukunftX - getX(),
+                zukunftY - getY()
+        );
+
+        double kanonenWinkel = Utils.normalRelativeAngle(
+                zielWinkel - getGunHeadingRadians()
+        );
+
+        // Kanone ausrichten
+        setTurnGunRightRadians(kanonenWinkel);
+
+        // Schießen, sobald die Kanone ausgerichtet ist
+        if (Math.abs(kanonenWinkel) < Math.toRadians(2)
+                && getGunHeat() == 0) {
+
+            setFire(feuerkraft);
+        }
     }
 }
