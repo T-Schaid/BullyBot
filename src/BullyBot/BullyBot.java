@@ -15,6 +15,7 @@ public class BullyBot extends AdvancedRobot
     /**
      * run: Bully_Bot's default behavior
      */
+    double zielAbstand = 80;
     int fightMode = 0;
     int[] koordinaten = new int[2];
      public double letzteGegnerRichtung = 0;
@@ -36,13 +37,14 @@ public class BullyBot extends AdvancedRobot
         // Robot main loop
         while(true) {
 
-            if (fightMode == 1) {
-                //NORMALER KAMPF
 
-                ahead(100);
-                turnGunRight(360);
-                back(100);
-                turnGunRight(360);
+
+            if (fightMode == 1) {
+
+
+
+
+
             }
             else if (fightMode == 0) {
                 //FAHRE AN DIE WAND
@@ -222,6 +224,41 @@ public class BullyBot extends AdvancedRobot
                 && getGunHeat() == 0) {
 
             setFire(feuerkraft);
+        }
+    }
+    public void verfolgeGegner(ScannedRobotEvent e) {
+        if(fightMode ==1) {
+            // Gewünschter Abstand zum Gegner
+            double zielAbstand = 80;
+
+            // Absolute Richtung zum Gegner
+            double gegnerWinkel = getHeadingRadians()
+                    + e.getBearingRadians();
+
+            // Körper zum Gegner ausrichten
+            double drehWinkel = Utils.normalRelativeAngle(
+                    gegnerWinkel - getHeadingRadians()
+            );
+
+            setTurnRightRadians(drehWinkel);
+
+            // Abstand zum Gegner halten
+            if (e.getDistance() > zielAbstand + 10) {
+
+                // Gegner verfolgen
+                setMaxVelocity(8);
+                setAhead(e.getDistance() - zielAbstand);
+
+            } else if (e.getDistance() < zielAbstand - 10) {
+
+                // Abstand vergrößern
+                setBack(zielAbstand - e.getDistance());
+
+            } else {
+
+                // Abstand ungefähr halten
+                setAhead(0);
+            }
         }
     }
 }
