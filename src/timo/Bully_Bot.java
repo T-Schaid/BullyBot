@@ -1,5 +1,8 @@
 package timo;
 
+import robocode.AdvancedRobot;
+import robocode.*;
+
 public class Bully_Bot extends AdvancedRobot
 {
     /**
