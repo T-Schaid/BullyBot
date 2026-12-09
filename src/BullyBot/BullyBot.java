@@ -10,10 +10,7 @@ import java.util.Map;
 
 public class BullyBot extends AdvancedRobot
 {
-
-
-
-    // Gegnername -> Position {x, y}
+    // Gegnername -> Distanz (aus Scan)
     private final Map<String, Double> gegner = new HashMap<>();
     /**
      * run: Bully_Bot's default behavior
@@ -22,9 +19,9 @@ public class BullyBot extends AdvancedRobot
     int fightMode = 0;
     int scanMode = 0;
     int[] koordinaten = new int[2];
-     public double letzteGegnerRichtung = 0;
-     public long letzterScan = -1;
-     public String letzterGegner = "";
+    public double letzteGegnerRichtung = 0;
+    public long letzterScan = -1;
+    public String letzterGegner = "";
     int[] battleFieldSize = new int[2];
 
     public void run() {
@@ -40,39 +37,35 @@ public class BullyBot extends AdvancedRobot
 
         // Robot main loop
         while(true) {
-
-
-
             if (fightMode == 1) {
-                //NORMALER KAMPF
-                setTurnRadarRight(360);
-                while(getRadarTurnRemaining() != 0) {
-                    execute();
+                //NORMALER KAMP: Radar drehen, bis ein Gegner gefunden wird
+                if (getRadarTurnRemaining() == 0) {
+                    setTurnRadarRight(360);
                 }
                 scanMode = 1;
+                execute();
             }
             else if (fightMode == 0) {
-                //FAHRE AN DIE WAND
+                //FAHRE AN DIE WAND / ECKENRICHTUNG
                 getKoordinaten();
                 getBattleFieldSize();
-                int blickrichtung = (int) getHeading();
                 int zielWinkel = 0;
-                if (koordinaten[0] <= (battleFieldSize[0]/2)) {
-                        zielWinkel = 270;
+                if (koordinaten[0] <= (battleFieldSize[0] / 2)) {
+                    zielWinkel = 270;
                 }
-                else if (koordinaten[0] >= (battleFieldSize[0]/2)) {
-                        zielWinkel = 90;
+                else if (koordinaten[0] >= (battleFieldSize[0] / 2)) {
+                    zielWinkel = 90;
                 }
-                if (koordinaten[1] <= (battleFieldSize[1]/2)) {
-                    if ( zielWinkel == 270) {
+                if (koordinaten[1] <= (battleFieldSize[1] / 2)) {
+                    if (zielWinkel == 270) {
                         zielWinkel = 225;
                     }
                     else if (zielWinkel == 90) {
                         zielWinkel = 135;
                     }
                 }
-                else if (koordinaten[1] >= (battleFieldSize[1]/2)) {
-                    if ( zielWinkel == 270) {
+                else if (koordinaten[1] >= (battleFieldSize[1] / 2)) {
+                    if (zielWinkel == 270) {
                         zielWinkel = 315;
                     }
                     else if (zielWinkel == 90) {
@@ -83,7 +76,6 @@ public class BullyBot extends AdvancedRobot
                 setAhead(100);
                 execute();
                 fightMode = 1;
-
             }
         }
     }
@@ -92,13 +84,15 @@ public class BullyBot extends AdvancedRobot
         koordinaten[0] = (int) getX();
         koordinaten[1] = (int) getY();
     }
+
     public void getBattleFieldSize(){
         battleFieldSize[0] = (int) getBattleFieldWidth();
         battleFieldSize[1] = (int) getBattleFieldHeight();
     }
+
     private void drehZu(double zielWinkel) {
         setTurnRight(Utils.normalRelativeAngleDegrees(zielWinkel - getHeading()));
-        while (getTurnRemaining() != 0) {
+        while (Math.abs(getTurnRemaining()) > 0.1) {
             execute();
         }
     }
@@ -108,14 +102,9 @@ public class BullyBot extends AdvancedRobot
      */
     @Override
     public void onScannedRobot(ScannedRobotEvent e) {
-
         if (scanMode == 0) {
             //Map befüllen
             gegner.put(e.getName(), e.getDistance());
-
-        }
-        else if (scanMode == 1) {
-            execute();
         }
 
         double gegnerWinkel = getHeadingRadians()
@@ -128,33 +117,33 @@ public class BullyBot extends AdvancedRobot
 
         setTurnRadarRightRadians(2 * radarWinkel);
 
-        // Gegner vorausschauend beschießen
+        // Gegner verfolgen und vorausschauend beschießen
+        verfolgeGegner(e);
         circularPredictiveTargeting(e);
     }
 
     /**
      * onHitByBullet: What to do when you're hit by a bullet
      */
+    @Override
     public void onHitByBullet(HitByBulletEvent e) {
-        // Replace the next line with any behavior you would like
-        back(10);
+        setBack(10);
     }
 
     /**
      * onHitWall: What to do when you hit a wall
      */
+    @Override
     public void onHitWall(HitWallEvent e) {
-        // Replace the next line with any behavior you would like
-        if (e.getBearing() > 270 || e.getBearing() < 90) {
-            ahead(50);
+        if (e.getBearing() >= -90 && e.getBearing() <= 90) {
+            setBack(50);
         }
         else {
-            back(50);
+            setAhead(50);
         }
     }
 
     public void circularPredictiveTargeting(ScannedRobotEvent e) {
-
         double feuerkraft = Math.min(2.0, getEnergy());
         if (feuerkraft < 0.1) {
             return;
@@ -199,7 +188,7 @@ public class BullyBot extends AdvancedRobot
         int zeit = 0;
 
         // Zukünftige Bewegung des Gegners simulieren
-        while (zeit * kugelGeschwindigkeit <
+        while (zeit < 100 && zeit * kugelGeschwindigkeit <
                 Math.hypot(zukunftX - getX(), zukunftY - getY())) {
 
             zeit++;
@@ -211,7 +200,7 @@ public class BullyBot extends AdvancedRobot
             zukunftX += Math.sin(richtung) * geschwindigkeit;
             zukunftY += Math.cos(richtung) * geschwindigkeit;
 
-            // Kollision mit Spielfeldgrenzen verhindern
+            // Kollision mit Spielfeldgrenzen begrenzen
             if (zukunftX < 18 || zukunftY < 18
                     || zukunftX > getBattleFieldWidth() - 18
                     || zukunftY > getBattleFieldHeight() - 18) {
@@ -221,8 +210,6 @@ public class BullyBot extends AdvancedRobot
 
                 zukunftY = Math.max(18, Math.min(
                         getBattleFieldHeight() - 18, zukunftY));
-
-                break;
             }
         }
 
@@ -246,37 +233,26 @@ public class BullyBot extends AdvancedRobot
             setFire(feuerkraft);
         }
     }
-    public void verfolgeGegner(ScannedRobotEvent e) {
-        if(fightMode ==1) {
-            // Gewünschter Abstand zum Gegner
-            double zielAbstand = 80;
 
-            // Absolute Richtung zum Gegner
-            double gegnerWinkel = getHeadingRadians()
-                    + e.getBearingRadians();
+    public void verfolgeGegner(ScannedRobotEvent e) {
+        if (fightMode == 1) {
+            // Gewünschter Abstand zum Gegner (Klassenfeld nutzen)
+            double absWinkel = getHeadingRadians() + e.getBearingRadians();
 
             // Körper zum Gegner ausrichten
             double drehWinkel = Utils.normalRelativeAngle(
-                    gegnerWinkel - getHeadingRadians()
+                    absWinkel - getHeadingRadians()
             );
 
             setTurnRightRadians(drehWinkel);
 
             // Abstand zum Gegner halten
             if (e.getDistance() > zielAbstand + 10) {
-
-                // Gegner verfolgen
                 setMaxVelocity(8);
                 setAhead(e.getDistance() - zielAbstand);
-
             } else if (e.getDistance() < zielAbstand - 10) {
-
-                // Abstand vergrößern
                 setBack(zielAbstand - e.getDistance());
-
             } else {
-
-                // Abstand ungefähr halten
                 setAhead(0);
             }
         }
